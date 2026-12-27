@@ -1,0 +1,43 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кабинет владельца</title>
+<style>
+:root{color-scheme:dark;--bg:#15181c;--card:#1e2329;--line:#343b45;--mute:#9aa4b2;--blue:#0a84ff}
+[hidden]{display:none!important}*{box-sizing:border-box}body{font:15px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:#f1f4f7;max-width:1080px;margin:auto;padding:20px}
+h1{font-size:28px;letter-spacing:-.5px}input,select,textarea,button{font:inherit;color:inherit;background:#ffffff0d;border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}option{background:var(--card)}
+button{border-radius:980px;cursor:pointer;font-weight:600}.main,#login button,#save,article button{background:var(--blue);border-color:var(--blue);color:#fff}
+#login{max-width:340px;margin:auto;display:grid;gap:10px}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.bar button{width:auto;padding:8px 16px}[aria-pressed=true]{background:#f1f4f7;color:#15181c}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+article{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:8px}.head{display:flex;justify-content:space-between;gap:8px;align-items:center}.head b{font-size:18px}
+.badge{border-radius:980px;padding:3px 12px;font-size:13px;background:#0a84ff33}.s1{background:#ff9f0a44}.s2{background:#bf5af244}.s3{background:#30d15844}.s4{background:#ff453a44}
+pre{white-space:pre-wrap;font:inherit;margin:0}.mute{color:var(--mute)}article img{width:100%;height:180px;object-fit:contain;background:#0004;border-radius:12px;cursor:zoom-in}article img.big{height:auto;cursor:zoom-out}a{color:#8db9ff}label{font-size:13px;color:var(--mute)}
+#set{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:14px}#set label{display:grid;gap:4px;align-content:start}#np{max-width:420px;display:block;margin-bottom:10px}#save{width:auto;padding:12px 28px}#msg{position:sticky;bottom:12px;text-align:center}
+</style>
+<h1>Мягко · кабинет</h1><form id="login"><input type="password" id="pw" placeholder="Пароль" required><button>Войти</button></form><div id="app" hidden><div class="bar" id="bar"></div><div id="list"></div><section id="cfgbox" hidden><div id="set"></div><input id="np" type="password" placeholder="Новый пароль, если нужно сменить"><button id="save">Сохранить настройки</button></section></div><p id="msg" role="status"></p>
+<script>
+const $=i=>document.getElementById(i),ST=['Новая','Согласована','В работе','Выполнена','Отменена'];let pass='',cfg;
+const L={dirty:'Наценка за сильные пятна, %',side:'Вторая сторона матраса',out:'Выезд за город',min:'Минимальный заказ',fee:'Доставка',free:'Бесплатная доставка от',company:'Название',city:'Город',area:'Территория выезда',phone:'Телефон',tg:'Telegram (без @)',wa:'WhatsApp (только цифры)',phrases:'Реплики мебели, по одной в строке'};
+const N={sofa2:'Диван 2 места',sofa3:'Диван 3 места',sofaU:'Диван угловой',chair:'Кресло',chairL:'Кресло большое',mat:'Матрас односпальный',mat2:'Матрас двуспальный',stool:'Стул: сиденье',stool2:'Стул со спинкой',pillow:'Подушка',rug:'Ковёр',curt:'Штора'};
+async function api(u,body){const r=await fetch(u,{method:body?'POST':'GET',headers:{'X-Pass':encodeURIComponent(pass)},body:body&&JSON.stringify(body)}),j=await r.json();if(!r.ok){$('msg').textContent=j.error;throw j}return j}
+const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);parent.append(e);return e};
+let rows=[],view=-1;
+function bar(){$('bar').textContent='';const tab=(t,k)=>{const b=el('button',{textContent:t,onclick:()=>{view=k;render()}},$('bar'));b.setAttribute('aria-pressed',view===k)};
+ tab('Все · '+rows.length,-1);ST.forEach((x,k)=>tab(x+' · '+rows.filter(o=>o.status===x).length,k));tab('Настройки',9);el('button',{textContent:'↻ Обновить',onclick:load},$('bar'))}
+function render(){bar();$('cfgbox').hidden=view!==9;const L=$('list');L.hidden=view===9;L.textContent='';
+ const shown=rows.filter(o=>view<0||o.status===ST[view]);if(!shown.length)L.textContent='Здесь пока пусто.';
+ for(const o of shown){const d=o.data,a=el('article',{},L),h=el('div',{className:'head'},a);
+  el('b',{textContent:`№${o.id} · ${d.name}`},h);el('span',{className:'badge s'+ST.indexOf(o.status),textContent:o.status},h);
+  el('a',{textContent:d.tel,href:'tel:'+d.tel.replace(/[^\d+]/g,'')},a);
+  el('pre',{textContent:d.estimate?'Оценка по фото':[...d.lines.map(([k,q,s])=>`${N[k.split('_')[0]]}${k.endsWith('_d')?', сильные пятна':''} × ${q}: ${s} ₽`),...Object.entries(d.extra).map(([k,v])=>k+': '+v+' ₽')].join('\n')},a);
+  el('pre',{className:'mute',textContent:[d.addr,d.date&&'Хочет: '+d.date.split('-').reverse().join('.')+', '+d.slot,d.comment].filter(Boolean).join('\n')},a);
+  if(o.photo){const im=el('img',{src:o.photo,alt:'Фото клиента'},a);im.onclick=()=>im.classList.toggle('big')}
+  const field=(t,node)=>el('label',{textContent:t},a).append(node);
+  const s=document.createElement('select');ST.forEach(x=>el('option',{textContent:x},s));s.value=o.status;
+  const t=Object.assign(document.createElement('input'),{type:'number',value:o.total}),w=Object.assign(document.createElement('input'),{placeholder:'29.12, 12:00',value:o.agreed});
+  field('Статус',s);field('Цена, ₽',t);field('Согласованное время',w);
+  el('button',{textContent:'Сохранить',onclick:async()=>{await api('/api/admin/order',{id:o.id,status:s.value,total:+t.value,agreed:w.value});await load();$('msg').textContent='Заявка №'+o.id+' сохранена'}},a)}}
+async function load(){rows=await api('/api/admin/orders');render()}
+async function settings(){cfg=await(await fetch('/api/config')).json();$('set').textContent='';
+ const field=(label,val,set)=>{el('label',{textContent:label},$('set'));const i=el(Array.isArray(val)?'textarea':'input',{},$('set'));i.value=Array.isArray(val)?val.join('\n'):val;i.oninput=()=>set(Array.isArray(val)?i.value.split('\n'):typeof val==='number'?Math.round(+i.value):i.value)};
+ for(const k in cfg.prices)field(N[k],cfg.prices[k],v=>cfg.prices[k]=v);for(const k in L)field(L[k],cfg[k],v=>cfg[k]=v)}
+$('login').onsubmit=async e=>{e.preventDefault();pass=$('pw').value;await load();await settings();$('app').hidden=false;$('login').hidden=true;$('msg').textContent=''};
+$('save').onclick=async()=>{const p=$('np').value;await api('/api/admin/settings',{cfg,password:p});if(p)pass=p;$('msg').textContent='Настройки сохранены'};
+</script>
